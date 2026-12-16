@@ -241,6 +241,7 @@ export const zhHant = {
 
   project: {
     newProject: '新增專案', openProject: '開啟專案', saveProject: '儲存專案',
+    saveAs: '另存新檔',
     namePrompt: '專案名稱', newConfirm: '建立新專案？尚未儲存的變更將會遺失。',
     closeTitle: '儲存變更？', closeConfirm: '這個專案有尚未儲存的變更。關閉前要先儲存嗎？', discardChanges: '不儲存',
     openTitle: '開啟專案', openHint: '從最近儲存的作品繼續修改', empty: '尚未儲存任何專案。',
@@ -364,7 +365,10 @@ export const zhHant = {
   },
 
   about: {
-    section: '關於 Ai Cad',
+    licenses: '開源授權與對應原始碼',
+    notice: 'AiCAD 使用 LGPL 2.1 授權的 replicad-opencascadejs 與 Open CASCADE Technology。請在對應版本的發行頁下載原始碼和重建說明。',
+    retry: '重新載入授權條款',
+    section: '關於 AiCAD',
     tagline: 'AI 專業圖面生成與編輯工具',
     version: '版本',
     platform: '執行環境',

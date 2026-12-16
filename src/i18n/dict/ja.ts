@@ -235,6 +235,7 @@ export const ja: Dict = {
 
   project: {
     newProject: '新規プロジェクト', openProject: 'プロジェクトを開く', saveProject: 'プロジェクトを保存',
+    saveAs: '名前を付けて保存',
     namePrompt: 'プロジェクト名', newConfirm: '新規プロジェクトを作成しますか？未保存の変更は失われます。',
     closeTitle: '変更を保存しますか？', closeConfirm: 'このプロジェクトには未保存の変更があります。閉じる前に保存しますか？', discardChanges: '保存しない',
     openTitle: 'プロジェクトを開く', openHint: '最近保存した作品の編集を続けます', empty: '保存済みのプロジェクトはありません。',
@@ -359,7 +360,10 @@ export const ja: Dict = {
   },
 
   about: {
-    section: 'Ai Cad について',
+    licenses: 'オープンソースライセンスと対応するソースコード',
+    notice: 'AiCAD は LGPL 2.1 の下で replicad-opencascadejs と Open CASCADE Technology を使用しています。対応するリリースからソースコードと再ビルド手順を入手できます。',
+    retry: 'ライセンスを再読み込み',
+    section: 'AiCAD について',
     tagline: 'AI による専門図面の生成・編集ツール',
     version: 'バージョン',
     platform: '実行環境',

@@ -236,6 +236,7 @@ export const en: Dict = {
 
   project: {
     newProject: 'New project', openProject: 'Open project', saveProject: 'Save project',
+    saveAs: 'Save as',
     namePrompt: 'Project name', newConfirm: 'Create a new project? Unsaved changes will be lost.',
     closeTitle: 'Save changes?', closeConfirm: 'This project has unsaved changes. Save them before closing?', discardChanges: "Don't Save",
     openTitle: 'Open project', openHint: 'Continue editing a recently saved work', empty: 'No projects have been saved yet.',
@@ -360,7 +361,10 @@ export const en: Dict = {
   },
 
   about: {
-    section: 'About Ai Cad',
+    licenses: 'Open-source licenses and corresponding source',
+    notice: 'AiCAD uses replicad-opencascadejs and Open CASCADE Technology under LGPL 2.1. Download the source and rebuild instructions from the matching release.',
+    retry: 'Reload licenses',
+    section: 'About AiCAD',
     tagline: 'AI drafting and editing for professional drawings',
     version: 'Version',
     platform: 'Runtime',

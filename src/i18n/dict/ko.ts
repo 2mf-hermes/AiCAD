@@ -235,6 +235,7 @@ export const ko: Dict = {
 
   project: {
     newProject: '새 프로젝트', openProject: '프로젝트 열기', saveProject: '프로젝트 저장',
+    saveAs: '다른 이름으로 저장',
     namePrompt: '프로젝트 이름', newConfirm: '새 프로젝트를 만드시겠습니까? 저장하지 않은 변경 사항은 사라집니다.',
     closeTitle: '변경 사항을 저장하시겠습니까?', closeConfirm: '이 프로젝트에 저장하지 않은 변경 사항이 있습니다. 닫기 전에 저장하시겠습니까?', discardChanges: '저장 안 함',
     openTitle: '프로젝트 열기', openHint: '최근 저장한 작업을 계속 편집합니다', empty: '저장된 프로젝트가 없습니다.',
@@ -359,7 +360,10 @@ export const ko: Dict = {
   },
 
   about: {
-    section: 'Ai Cad 정보',
+    licenses: '오픈 소스 라이선스 및 해당 소스 코드',
+    notice: 'AiCAD는 LGPL 2.1에 따라 replicad-opencascadejs와 Open CASCADE Technology를 사용합니다. 해당 릴리스에서 소스 코드와 빌드 안내를 다운로드하세요.',
+    retry: '라이선스 다시 불러오기',
+    section: 'AiCAD 정보',
     tagline: 'AI 기반 전문 도면 생성 및 편집 도구',
     version: '버전',
     platform: '실행 환경',

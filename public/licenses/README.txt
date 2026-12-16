@@ -2,6 +2,9 @@ AiCAD third-party geometry components
 
 replicad 1.2.1: MIT, copyright QuaroTech Sarl.
 three 0.183.2: MIT.
+go-webview2 (56598839c808): MIT.
+go-winloader (c1995be93bd1): ISC.
+golang.org/x/sys (beda7e5e158e): BSD-3-Clause.
 replicad-opencascadejs 1.2.1: LGPL-2.1-only, OpenCascade WASM build.
 These libraries are distributed without modifications. License texts accompany this file.
 

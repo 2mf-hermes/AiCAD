@@ -201,6 +201,23 @@
   line-height: var(--lh-tight);
 }
 
+.license-notices { min-width: 0; margin-top: var(--sp-4); }
+.license-notices summary { cursor: pointer; color: var(--fg-primary); }
+.license-notices a { color: var(--accent); overflow-wrap: anywhere; }
+.license-notices pre {
+  max-height: 22rem;
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  border: 1px solid var(--line-hairline);
+}
+
 .provider-actions {
   display: flex;
   align-items: center;

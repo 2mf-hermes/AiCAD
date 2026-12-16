@@ -1,0 +1,48 @@
+{
+  "package": "replicad-opencascadejs",
+  "version": "1.2.1",
+  "wasmSHA256": "a9335919fa64bfeaee3e241d3139ad134022682429c6688e20d8ca12093d33d9",
+  "sources": [
+    {
+      "name": "replicad",
+      "filename": "replicad.tar.gz",
+      "revision": "5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c",
+      "url": "https://codeload.github.com/sgenoud/replicad/tar.gz/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c",
+      "sha256": "bc41a9a06fa1e709d1f9ce20c3f8907fb19ce51f2cda6542280575f5786827d4"
+    },
+    {
+      "name": "opencascadejs",
+      "filename": "opencascadejs.tar.gz",
+      "revision": "341fa789f49ce73db76a0209d89ae518cc64a52d",
+      "url": "https://codeload.github.com/taucad/opencascade.js/tar.gz/341fa789f49ce73db76a0209d89ae518cc64a52d",
+      "sha256": "f66455fc901abf47990899eadb70d7c994f5cb9d45471cdbc427e2dd44330eff"
+    },
+    {
+      "name": "occt",
+      "filename": "occt.tar.gz",
+      "revision": "b8f597c677811d1f9f4d8a97f5ae2825c0353a42",
+      "url": "https://codeload.github.com/Open-Cascade-SAS/OCCT/tar.gz/b8f597c677811d1f9f4d8a97f5ae2825c0353a42",
+      "sha256": "dba62b81078dd43cec23feba89432be301582341001edad1b93342ad8bda35ea"
+    },
+    {
+      "name": "rapidjson",
+      "filename": "rapidjson.tar.gz",
+      "revision": "24b5e7a8b27f42fa16b96fc70aade9106cf7102f",
+      "url": "https://codeload.github.com/Tencent/rapidjson/tar.gz/24b5e7a8b27f42fa16b96fc70aade9106cf7102f",
+      "sha256": "2d2601a82d2d3b7e143a3c8d43ef616671391034bc46891a9816b79cf2d3e7a8"
+    },
+    {
+      "name": "freetype",
+      "filename": "freetype.tar.gz",
+      "revision": "de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+      "url": "https://codeload.github.com/freetype/freetype/tar.gz/de8b92dd7ec634e9e2b25ef534c54a3537555c11",
+      "sha256": "14791d34053acf30394912a8b963277bee60b35fbb3038795d86555ba0415a44"
+    }
+  ],
+  "image": {
+    "tag": "ghcr.io/taucad/opencascade.js:3.1.0-single-threaded",
+    "index": "sha256:d7bf97ada840afb0f0e0f6bba04b1b55dd0d276e1679a3e40c1431a2cf44900b",
+    "linuxAMD64": "ghcr.io/taucad/opencascade.js@sha256:dea5b58a92f8a44a5ffbdf6c1a04349217f6b939a9876a0a5f46822bd308d36b",
+    "revision": "341fa789f49ce73db76a0209d89ae518cc64a52d"
+  }
+}

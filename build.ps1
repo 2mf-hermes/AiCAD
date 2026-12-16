@@ -10,7 +10,7 @@
 
 param(
     [switch]$SkipWeb,
-    [string]$Version = "0.4.1"
+    [string]$Version = "0.4.2"
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,9 +37,9 @@ Copy-Item "dist" "web" -Recurse
 
 # --- 2.5 重新產生 Windows PE 資源（版本資訊 / 圖示 / manifest）--------------
 # rsrc_windows_amd64.syso 決定 EXE 的 PE 版本號、檔案圖示與 DPI manifest，
-# 來源是 winres\versioninfo.json + winres\app.manifest + winres\icon.ico。
+# 來源是 winres\versioninfo.json + winres\app.manifest + public\favicon.ico。
 # 每次建置都用 goversioninfo 重新產生，確保 -Version 一定寫進 EXE；
-# 找不到 goversioninfo 時，退回倉庫已提交的 syso（PE 版本可能過期，僅警告）。
+# 找不到 goversioninfo 時停止建置，避免沿用過期的 PE 資源。
 Step "重新產生 Windows 資源 (goversioninfo)"
 $gviPath = $null
 $gviCmd = Get-Command goversioninfo -ErrorAction SilentlyContinue
@@ -52,8 +52,7 @@ if ($gviPath) {
     & $gviPath -o rsrc_windows_amd64.syso -file-version $Version -product-version $Version -propagate-ver-strings winres\versioninfo.json
     if ($LASTEXITCODE -ne 0) { throw "goversioninfo 重新產生 syso 失敗" }
 } else {
-    Write-Warning "找不到 goversioninfo：沿用已提交的 rsrc_windows_amd64.syso，PE 版本資訊可能與 $Version 不一致。"
-    Write-Warning "安裝：go install github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest"
+    throw 'goversioninfo is required to build the current Windows icon and version resources.'
 }
 
 # --- 3. 編譯單一 EXE ---------------------------------------------------------

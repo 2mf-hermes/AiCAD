@@ -234,6 +234,7 @@ export const zhHans: Dict = {
 
   project: {
     newProject: '新建项目', openProject: '打开项目', saveProject: '保存项目',
+    saveAs: '另存为',
     namePrompt: '项目名称', newConfirm: '新建项目？尚未保存的更改将会丢失。',
     closeTitle: '保存更改？', closeConfirm: '此项目有尚未保存的更改。关闭前要先保存吗？', discardChanges: '不保存',
     openTitle: '打开项目', openHint: '继续编辑最近保存的作品', empty: '尚未保存任何项目。',
@@ -357,7 +358,10 @@ export const zhHans: Dict = {
   },
 
   about: {
-    section: '关于 Ai Cad',
+    licenses: '开源许可与对应源代码',
+    notice: 'AiCAD 使用 LGPL 2.1 许可的 replicad-opencascadejs 和 Open CASCADE Technology。请在对应版本的发布页下载源代码和重新构建说明。',
+    retry: '重新加载许可条款',
+    section: '关于 AiCAD',
     tagline: 'AI 专业图纸生成与编辑工具',
     version: '版本',
     platform: '运行环境',

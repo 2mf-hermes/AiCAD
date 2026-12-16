@@ -1,6 +1,7 @@
 # --- Node ---
 node_modules/
 dist/
+tsconfig.tsbuildinfo
 
 # --- go:embed 來源（由 build.ps1 從 dist/ 複製產生，不進版控）---
 web/

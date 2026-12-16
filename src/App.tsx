@@ -1,3 +1,4 @@
+import { confirmAction } from './ui/AppDialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EngineeringWorkspace } from './ui/EngineeringWorkspace';
 import { generate, inpaint, type RunProgress } from './core/pipeline/orchestrator';
@@ -201,7 +202,7 @@ function Workspace({
     if (settingsCategory) setSettingsOpen(true);
   }, [settingsCategory]);
   const [projectsOpen, setProjectsOpen] = useState(false);
-  const [projectDialog, setProjectDialog] = useState<null | { kind: 'new' } | { kind: 'save'; value: string } | { kind: 'delete'; id: string } | { kind: 'close' } | { kind: 'open'; id: string }>(null);
+  const [projectDialog, setProjectDialog] = useState<null | { kind: 'new' } | { kind: 'save'; value: string; copy?: boolean; closeAfter?: boolean } | { kind: 'delete'; id: string } | { kind: 'close' } | { kind: 'open'; id: string }>(null);
   const [projects, setProjects] = useState<ProjectMeta[]>([]);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState('');
@@ -265,7 +266,8 @@ function Workspace({
     setReuseAskOpen(false);
   }, [retryKey]);
   const savedSnapshotRef = useRef(JSON.stringify({ intent: initialIntentRef.current, history: [], currentId: null, masks: [], showGrid: true, cadWorkspace: initialCadWorkspaceRef.current }));
-  const closeAfterSaveRef = useRef(false);
+  const projectSavingRef = useRef(false);
+  const [projectSaving, setProjectSaving] = useState(false);
 
   const projectSnapshot = useMemo(() => JSON.stringify({ intent, history, currentId, masks, showGrid, cadWorkspace }), [cadWorkspace, currentId, history, intent, masks, showGrid]);
   const hasUnsavedChanges = projectSnapshot !== savedSnapshotRef.current;
@@ -336,15 +338,17 @@ function Workspace({
     setProjectDialog(null);
   }, []);
 
-  const saveProjectWithName = useCallback(async (name: string) => {
+  const saveProjectWithName = useCallback(async (name: string, copy = false, closeAfter = false) => {
     const trimmedName = name.trim();
-    if (!trimmedName) return;
-    const id = projectId ?? createSafeId('project');
+    if (!trimmedName || projectSavingRef.current) return;
+    const id = copy || !projectId ? createSafeId('project') : projectId;
     /* 存檔時把「畫面上這份」工具繪圖一起寫進目前這筆歷程，否則剛畫的線
        只活在記憶體裡，下次開檔就不見了。 */
     const historyWithDrawing = currentId
       ? history.map((board) => (board.id === currentId ? { ...board, cadWorkspace: cadWorkspaceRef.current } : board))
       : history;
+    projectSavingRef.current = true;
+    setProjectSaving(true);
     try {
       await saveProject({ schemaVersion: 1, id, name: trimmedName, updatedAt: Date.now(), intent, history: historyWithDrawing, currentId, masks, showGrid, cadWorkspace });
       setProjectId(id);
@@ -353,12 +357,12 @@ function Workspace({
       savedSnapshotRef.current = JSON.stringify({ intent, history: historyWithDrawing, currentId, masks, showGrid, cadWorkspace });
       setProjectDialog(null);
       setRun({ kind: 'idle' });
-      if (closeAfterSaveRef.current) {
-        closeAfterSaveRef.current = false;
-        await window.__AICAD_HOST_CLOSE_NOW__?.();
-      }
+      if (closeAfter) await window.__AICAD_HOST_CLOSE_NOW__?.();
     } catch (e) {
       setRun({ kind: 'error', message: t.project.saveFailed(e instanceof Error ? e.message : String(e)) });
+    } finally {
+      projectSavingRef.current = false;
+      setProjectSaving(false);
     }
   }, [cadWorkspace, currentId, history, intent, masks, projectId, projectSnapshot, showGrid, t]);
 
@@ -374,6 +378,7 @@ function Workspace({
 
   useEffect(() => {
     const requestClose = () => {
+      if (projectSavingRef.current) return;
       if (hasUnsavedChanges) setProjectDialog({ kind: 'close' });
       else void window.__AICAD_HOST_CLOSE_NOW__?.();
     };
@@ -824,7 +829,7 @@ function Workspace({
       <header className="titlebar">
         <div className="titlebar__brand">
           <IconDimension size={15} className="titlebar__mark" />
-          <span className="titlebar__name">Ai Cad</span>
+          <span className="titlebar__name">AiCAD</span>
         </div>
         <span className="titlebar__doc">
           {current
@@ -846,6 +851,7 @@ function Workspace({
           <button type="button" className="iconbtn" aria-label={t.project.saveProject} title={t.project.saveProject} disabled={busy} onClick={() => void persistProject()}>
             <IconSave size={16} />
           </button>
+          <Button size="sm" disabled={busy || projectSaving} onClick={() => setProjectDialog({ kind: 'save', copy: true, value: projectName || intent.subject.trim() || t.app.untitled })}>{t.project.saveAs}</Button>
           <button
             type="button"
             className="iconbtn"
@@ -1190,13 +1196,13 @@ function Workspace({
       {projectsOpen && (
         <ProjectSheet projects={projects} busy={busy} onOpen={(id) => void openProject(id)} onDelete={(id) => void removeProject(id)} onClose={() => setProjectsOpen(false)} />
       )}
-      <button className="legacy-engineering-return" disabled={busy} onClick={() => { if (!hasUnsavedChanges || window.confirm(t.project.closeConfirm)) onEngineering(); }}>3D／2D 工作區</button>
+      <button className="legacy-engineering-return" disabled={busy} onClick={async () => { if (!hasUnsavedChanges || await confirmAction(t.project.closeConfirm)) onEngineering(); }}>3D／2D 工作區</button>
       {projectDialog && (
-        <div className="utility-dialog-backdrop" role="presentation" onMouseDown={() => setProjectDialog(null)}>
+        <div className="utility-dialog-backdrop" role="presentation" onMouseDown={() => { if (!projectSaving) setProjectDialog(null); }}>
           <section className="utility-dialog" role="dialog" aria-modal="true" aria-labelledby="project-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="utility-dialog__content">
               <h2 id="project-dialog-title" className="utility-dialog__title">
-                {projectDialog.kind === 'save' ? t.project.namePrompt : projectDialog.kind === 'new' ? t.project.newProject : projectDialog.kind === 'close' || projectDialog.kind === 'open' ? t.project.closeTitle : t.project.deleteConfirm}
+                {projectDialog.kind === 'save' ? (projectDialog.copy ? t.project.saveAs : t.project.namePrompt) : projectDialog.kind === 'new' ? t.project.newProject : projectDialog.kind === 'close' || projectDialog.kind === 'open' ? t.project.closeTitle : t.project.deleteConfirm}
               </h2>
               {projectDialog.kind === 'new' && <p className="utility-dialog__message">{t.project.newConfirm}</p>}
               {projectDialog.kind === 'delete' && <p className="utility-dialog__message">{t.project.deleteConfirm}</p>}
@@ -1208,16 +1214,17 @@ function Workspace({
                   autoFocus
                   value={projectDialog.value}
                   aria-label={t.project.namePrompt}
-                  onChange={(event) => setProjectDialog({ kind: 'save', value: event.target.value })}
+                  disabled={projectSaving}
+                  onChange={(event) => setProjectDialog({ ...projectDialog, value: event.target.value })}
                   onKeyDown={(event) => {
                     if (event.key === 'Escape') setProjectDialog(null);
-                    if (event.key === 'Enter' && projectDialog.value.trim()) void saveProjectWithName(projectDialog.value);
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) void saveProjectWithName(projectDialog.value, projectDialog.copy, projectDialog.closeAfter);
                   }}
                 />
               )}
             </div>
             <div className="utility-dialog__actions">
-              <Button variant="secondary" onClick={() => setProjectDialog(null)}>{t.common.cancel}</Button>
+              <Button variant="secondary" disabled={projectSaving} onClick={() => setProjectDialog(null)}>{t.common.cancel}</Button>
               {projectDialog.kind === 'close' && (
                 <Button variant="secondary" onClick={() => void window.__AICAD_HOST_CLOSE_NOW__?.()}>{t.project.discardChanges}</Button>
               )}
@@ -1226,16 +1233,15 @@ function Workspace({
               )}
               <Button
                 variant="primary"
-                disabled={projectDialog.kind === 'save' && !projectDialog.value.trim()}
+                disabled={projectSaving || (projectDialog.kind === 'save' && !projectDialog.value.trim())}
                 onClick={() => {
                   if (projectDialog.kind === 'new') confirmNewProject();
                   else if (projectDialog.kind === 'delete') void confirmRemoveProject(projectDialog.id);
                   else if (projectDialog.kind === 'close') {
-                    closeAfterSaveRef.current = true;
-                    if (!projectName.trim()) setProjectDialog({ kind: 'save', value: intent.subject.trim() || t.app.untitled });
-                    else void saveProjectWithName(projectName);
+                    if (!projectName.trim()) setProjectDialog({ kind: 'save', closeAfter: true, value: intent.subject.trim() || t.app.untitled });
+                    else void saveProjectWithName(projectName, false, true);
                   } else if (projectDialog.kind === 'open') void loadSelectedProject(projectDialog.id);
-                  else void saveProjectWithName(projectDialog.value);
+                  else void saveProjectWithName(projectDialog.value, projectDialog.copy, projectDialog.closeAfter);
                 }}
               >
                 {projectDialog.kind === 'save' || projectDialog.kind === 'close' ? t.common.save : projectDialog.kind === 'open' ? t.project.openProject : projectDialog.kind === 'new' ? t.project.newProject : t.common.remove}

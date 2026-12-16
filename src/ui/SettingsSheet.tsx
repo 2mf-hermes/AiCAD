@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDateTime, useLocale, useT } from '../i18n';
+import { LicenseNotices } from './LicenseNotices';
 import { LOCALES, LOCALE_LABEL, type Locale } from '../i18n/locales';
 import { hostVersion, isDesktop } from '../core/host';
 import { ADAPTERS, createDefaultConfig } from '../core/providers/registry';
@@ -1244,6 +1245,7 @@ function AboutPane() {
         </Field>
       </div>
       <p className="sheetmodal__note">{t.about.note}</p>
+      <LicenseNotices />
     </Section>
   );
 }

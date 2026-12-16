@@ -1,0 +1,21 @@
+# Preserve the source bytes used for the Windows Go build ID.
+/host_windows.go text eol=lf
+/main.go text eol=crlf
+/icon_windows.go text eol=crlf
+/project_windows.go text eol=crlf
+/store_windows.go text eol=crlf
+/update_message_windows.go text eol=crlf
+/update_windows.go text eol=crlf
+
+# The Windows resource compiler embeds the manifest bytes directly.
+winres/app.manifest text eol=lf
+
+# Vite retains line endings from the HTML entry point.
+/index.html text eol=crlf
+
+# Vite copies these notices verbatim into the embedded Windows assets.
+public/fonts/OFL.txt text eol=lf
+public/licenses/*.txt text eol=lf
+public/licenses/README.txt text eol=crlf
+public/licenses/go-*-LICENSE.txt text eol=crlf
+public/licenses/golang-x-sys-LICENSE.txt text eol=crlf

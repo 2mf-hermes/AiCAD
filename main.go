@@ -55,6 +55,7 @@ import (
 	"net/textproto"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -162,6 +163,13 @@ func main() {
 		}
 	}()
 
+	// The Win32 hook and WebView2 message loop must share the same OS thread.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	closeGuard, stopWatching, err := watchWebViewCreation()
+	if err != nil {
+		fatal("無法建立視窗關閉保護", err)
+	}
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		Debug:     false,
 		AutoFocus: true,
@@ -178,10 +186,18 @@ func main() {
 			IconId: appIconResourceID,
 		},
 	})
+	stopWatching()
 	if w == nil {
 		fatal("無法建立視窗", fmt.Errorf("WebView2 Runtime 初始化失敗，請安裝 Microsoft Edge WebView2 Runtime"))
 	}
 	defer w.Destroy()
+	if closeGuard.hwnd != uintptr(w.Window()) {
+		fatal("無法設定視窗關閉保護", fmt.Errorf("WebView2 window creation was not intercepted"))
+	}
+	if closeGuard.pending {
+		closeGuard.closeNow()
+		return
+	}
 
 	w.SetTitle(appTitle)
 	w.SetSize(winWidth, winHeight, webview2.HintNone)
@@ -191,9 +207,9 @@ func main() {
 	// 這裡再用 WM_SETICON 指定「大／小」兩張實際尺寸的圖示。
 	applyWindowIcon(w.Window())
 
-	closeGuard := installCloseInterceptor(w.Window(), func() {
-		w.Eval(`window.__AICAD_REQUEST_CLOSE__?.()`)
-	})
+	closeGuard.onClose = func() {
+		w.Eval(`if (window.__AICAD_REQUEST_CLOSE__) window.__AICAD_REQUEST_CLOSE__(); else window.__AICAD_HOST_CLOSE_NOW__?.();`)
+	}
 	if err := w.Bind("__AICAD_HOST_CLOSE_NOW__", func() {
 		closeGuard.closeNow()
 	}); err != nil {

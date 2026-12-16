@@ -17,7 +17,7 @@ AiCAD is a portable Windows application for AI-assisted editable 3D modeling and
 - AI produces a structured feature document; local OpenCascade WASM builds editable solids. Invalid output can receive up to three repair attempts.
 - Edit parameters and formulas, select features for local AI changes, suppress features, and undo or redo document edits.
 - Solid operations: boxes, cylinders, spheres, rectangular/circular extrusion, booleans, translation and all-edge fillets/chamfers.
-- Editable lines, rectangles, circles, arcs and text, with layers, move and bounded arrays. Project solids into front/top/right vectors with visible, hidden and center lines.
+- Editable lines, rectangles, circles, arcs and text, with layers, move, offset, rotation, horizontal/vertical mirror and bounded arrays. Project solids into front/top/right vectors with visible, hidden and center lines.
 - Export STEP/STL/JSON or SVG/DXF, physical-size drawing sheets and 1:1 cutting DXF.
 - Unified AI model or separate refinement, 3D, 2D and reference-vision roles; existing providers and project storage remain available.
 - Legacy image/CAD workspace, Windows icons, single-instance handling and verified GitHub updates remain available.
@@ -63,14 +63,16 @@ Example: `Create an 80 × 40 × 12 mm plate with two radius-6 mm through-holes.`
 Expected result: an editable feature document and locally computed solid; actual feature choices depend on the configured model.
 
 
+After installing dependencies, verify the Windows build and record its SHA-256 hash.
+
 ```powershell
-npm run dev       # Frontend preview; desktop host functions need the EXE
-npm test
 npm run typecheck
 npm run build
 powershell -ExecutionPolicy Bypass -File build.ps1 -SkipWeb
-go test ./...
+Get-FileHash .\dist-exe\AiCad.exe -Algorithm SHA256
 ```
+
+For a frontend preview, run `npm run dev` in a separate terminal. Desktop features require the EXE.
 
 ### Updates and publishing
 
@@ -79,7 +81,7 @@ Use Settings → Update to check for a new version. Source precedence is: explic
 Maintainers with an authenticated GitHub CLI can publish from a reviewed, committed checkout:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.0
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.2
 ```
 
 This builds the EXE, writes its checksum and uploads both as release assets. Use a new version number for each release. Checksums detect corruption; they are not a substitute for code signing or a trusted GitHub account.
@@ -91,3 +93,5 @@ Open an [issue](https://github.com/2mf-hermes/AiCAD/issues) with reproduction st
 Keep saved-project compatibility, provider routing, reference handling, dirty-state semantics, single-instance behavior and checksum verification intact.
 
 Project code is under the [MIT License](LICENSE). Dependencies retain their own licenses; see [`dependency-licenses.json`](dependency-licenses.json) for the generated npm inventory and [`go.mod`](go.mod) for Go dependencies.
+
+Open-source notices can be read offline in **Preferences → About**. Releases include `THIRD-PARTY-NOTICES.txt` and the corresponding geometry source kit. See [geometry source and replacement instructions](GEOMETRY-SOURCES.md). For maintainers, `-PrepareOnly` creates local release artifacts without uploading. The release script is included in the public source and requires a clean, committed checkout with a matching release tag before publication.

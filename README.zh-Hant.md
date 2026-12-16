@@ -17,7 +17,7 @@ AiCAD 是 Windows 免安裝的 AI 可編輯 3D 建模與 2D CAD 製圖程式。
 - AI 產生結構化特徵文件，由本機 OpenCascade WASM 建立實體；無效結果最多自動修復三輪。
 - 支援參數與公式、選取特徵後局部 AI 修改、特徵抑制、復原與重做。
 - 實體支援方體、圓柱、球體、矩形／圓形拉伸、布林、平移與全邊圓角／倒角。
-- 向量支援直線、矩形、圓、圓弧、文字、圖層、移動與有上限的陣列；實體可投影為前／俯／右視圖，分離可見線、隱藏線及中心線。
+- 向量支援直線、矩形、圓、圓弧、文字、圖層、移動、偏移、旋轉、水平／垂直鏡射與有上限的陣列；實體可投影為前／俯／右視圖，分離可見線、隱藏線及中心線。
 - 匯出 STEP／STL／JSON、SVG／DXF、實際紙張尺寸圖紙與 1:1 切割 DXF。
 - AI 可統一模型或分別設定精煉、3D、2D、參考圖辨識角色，沿用既有 Provider 與專案儲存。
 - 保留舊生圖／CAD 工作區、Windows 圖示、單一實例及 GitHub 校驗更新。
@@ -63,14 +63,16 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 預期結果：可編輯的特徵文件與本機計算的實體；具體特徵安排依所選模型而異。
 
 
+安裝依賴後，執行以下指令檢查型別、建置 Windows 版並取得成品的 SHA-256 雜湊。
+
 ```powershell
-npm run dev       # 前端預覽；桌面宿主功能須使用 EXE
-npm test
 npm run typecheck
 npm run build
 powershell -ExecutionPolicy Bypass -File build.ps1 -SkipWeb
-go test ./...
+Get-FileHash .\dist-exe\AiCad.exe -Algorithm SHA256
 ```
+
+若要預覽前端，請另開終端機執行 `npm run dev`。桌面功能需使用 EXE。
 
 ### 更新與發佈
 
@@ -79,7 +81,7 @@ go test ./...
 維護者確認原始碼已審查並提交、GitHub CLI 已登入後，可執行：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.0
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.2
 ```
 
 腳本建置 EXE、產生校驗碼並上傳附件。每次發佈使用新版本號。校驗碼可偵測損壞，但不取代程式碼簽章或 GitHub 帳號的可信度。
@@ -91,3 +93,5 @@ powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.0
 請維持存檔相容性、Provider 路由、參考素材處理、變更狀態、單一實例與校驗碼驗證。
 
 專案程式碼採 [MIT 授權](LICENSE)。相依套件保留各自授權；npm 清單見 [`dependency-licenses.json`](dependency-licenses.json)，Go 相依見 [`go.mod`](go.mod)。
+
+可在「設定 → 關於」離線查閱開源授權。每次發行附帶 `THIRD-PARTY-NOTICES.txt` 與對應的幾何核心來源包；詳見[原始碼取得與替換重建說明](GEOMETRY-SOURCES.md)。維護者可用 `-PrepareOnly` 只準備本機附件、不上傳。公開原始碼含發布腳本；發布時要求乾淨且已提交的工作樹，以及指向該提交的版本標籤。

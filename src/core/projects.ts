@@ -1,4 +1,5 @@
-import { createDefaultIntent, type Artboard, type DrawingIntent, type MaskRegion } from './types';
+import { createDefaultIntent, DRAWING_KINDS, LINE_STYLES, type Artboard, type DrawingIntent, type DrawingKind, type LineStyle, type MaskRegion, type Unit } from './types';
+import type { AnnotationPlacement } from './annotationOverlay';
 import { normalizeTextLabels } from './textOverlay';
 import { normalizeCadWorkspace, type CadWorkspaceState } from './cad';
 import { normalizeReferences } from './references';
@@ -107,23 +108,61 @@ function normalizeText(value: unknown, defaults: DrawingIntent['text']): Drawing
   return { renderMode: mode, title: asString(raw.title).slice(0, 500), date: asString(raw.date).slice(0, 100), customFields };
 }
 
+const MAX_DRAFT_SVG = 24_000;
+const VALID_UNITS: readonly Unit[] = ['mm', 'cm', 'm', 'in', 'ft'];
+
 function normalizeIntent(value: unknown, fallback: DrawingIntent): DrawingIntent {
   const raw = asRecord(value);
   const annotation = asRecord(raw.annotation);
   const measurements = asRecord(raw.measurements);
+  const kind = DRAWING_KINDS.includes(raw.kind as DrawingKind) ? raw.kind as DrawingKind : fallback.kind;
+  const projection = raw.projection === 'first' || raw.projection === 'third' ? raw.projection : fallback.projection;
+  const lineStyle = LINE_STYLES.includes(raw.lineStyle as LineStyle) ? raw.lineStyle as LineStyle : fallback.lineStyle;
+  const unit = VALID_UNITS.includes(annotation.unit as Unit) ? annotation.unit as Unit : fallback.annotation.unit;
   return {
     ...fallback,
-    ...raw,
+    kind,
+    projection,
+    lineStyle,
     subject: asString(raw.subject, fallback.subject),
     categoryContent: asString(raw.categoryContent, fallback.categoryContent).slice(0, 2000),
     textLanguage: ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko', 'none'].includes(asString(raw.textLanguage)) ? raw.textLanguage as DrawingIntent['textLanguage'] : fallback.textLanguage,
     text: normalizeText(raw.text, fallback.text),
     measurements: Object.fromEntries(Object.entries(measurements).slice(0, 100).flatMap(([key, item]) => typeof item === 'string' ? [[key.slice(0, 160), item.slice(0, 160)]] : [])),
-    annotation: { ...fallback.annotation, ...annotation, dimensions: asBoolean(annotation.dimensions, fallback.annotation.dimensions), tolerance: asBoolean(annotation.tolerance, fallback.annotation.tolerance), gdt: asBoolean(annotation.gdt, fallback.annotation.gdt), callouts: asBoolean(annotation.callouts, fallback.annotation.callouts), titleBlock: asBoolean(annotation.titleBlock, fallback.annotation.titleBlock), scaleBar: asBoolean(annotation.scaleBar, fallback.annotation.scaleBar) },
+    annotation: {
+      dimensions: asBoolean(annotation.dimensions, fallback.annotation.dimensions),
+      tolerance: asBoolean(annotation.tolerance, fallback.annotation.tolerance),
+      gdt: asBoolean(annotation.gdt, fallback.annotation.gdt),
+      callouts: asBoolean(annotation.callouts, fallback.annotation.callouts),
+      titleBlock: asBoolean(annotation.titleBlock, fallback.annotation.titleBlock),
+      scaleBar: asBoolean(annotation.scaleBar, fallback.annotation.scaleBar),
+      unit,
+    },
     notes: asString(raw.notes, fallback.notes),
     exclude: Array.isArray(raw.exclude) ? raw.exclude.filter((item): item is string => typeof item === 'string').slice(0, 100) : fallback.exclude,
     references: normalizeReferences(raw.references),
   };
+}
+
+function normalizeDraftSvg(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_DRAFT_SVG) return undefined;
+  return value;
+}
+
+function normalizeAnnotationPlacements(value: unknown): AnnotationPlacement[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const items = value.slice(0, 100).flatMap((item): AnnotationPlacement[] => {
+    const raw = asRecord(item);
+    const key = asString(raw.key).trim().slice(0, 160);
+    const x = raw.x;
+    const y = raw.y;
+    if (!key || typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) return [];
+    const anchor = raw.anchor === 'start' || raw.anchor === 'middle' || raw.anchor === 'end' ? raw.anchor : undefined;
+    return [{ key, x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)), ...(anchor ? { anchor } : {}) }];
+  });
+  return items.length > 0 ? items : undefined;
 }
 
 function normalizeMasks(value: unknown): MaskRegion[] {
@@ -146,7 +185,25 @@ function normalizeArtboard(value: unknown, intent: DrawingIntent): Artboard | nu
      舊檔整批讀進來時才不會每張圖都多背一份預設工作區。 */
   const boardCad = asRecord(raw.cadWorkspace);
   const cadWorkspace = Object.keys(boardCad).length > 0 ? normalizeCadWorkspace(boardCad) : undefined;
-  return { id: asString(raw.id) || createSafeId('project'), createdAt: asTimestamp(raw.createdAt), imageRef, width, height, intent: normalizeIntent(raw.intent, intent), parentId: asString(raw.parentId) || undefined, masks: normalizeMasks(raw.masks), resolvedPrompt: asString(raw.resolvedPrompt), providerId: asString(raw.providerId, 'legacy'), model: asString(raw.model, '(legacy)'), textLabels: normalizeTextLabels(raw.textLabels), cadWorkspace };
+  const draftSvg = normalizeDraftSvg(raw.draftSvg);
+  const annotationPlacements = normalizeAnnotationPlacements(raw.annotationPlacements);
+  return {
+    id: asString(raw.id) || createSafeId('project'),
+    createdAt: asTimestamp(raw.createdAt),
+    imageRef,
+    width,
+    height,
+    intent: normalizeIntent(raw.intent, intent),
+    parentId: asString(raw.parentId) || undefined,
+    masks: normalizeMasks(raw.masks),
+    resolvedPrompt: asString(raw.resolvedPrompt),
+    providerId: asString(raw.providerId, 'legacy'),
+    model: asString(raw.model, '(legacy)'),
+    textLabels: normalizeTextLabels(raw.textLabels),
+    ...(draftSvg ? { draftSvg } : {}),
+    ...(annotationPlacements ? { annotationPlacements } : {}),
+    cadWorkspace,
+  };
 }
 
 /** Safely migrates historic project documents before any UI state is updated. */
