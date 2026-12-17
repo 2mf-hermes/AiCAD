@@ -10,7 +10,6 @@ web/
 dist-exe/
 *.exe
 *.syso
-!rsrc_windows_amd64.syso
 build-log.txt
 tool-output/
 tools/implement-references.py
