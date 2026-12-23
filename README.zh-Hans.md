@@ -81,7 +81,7 @@ Get-FileHash .\dist-exe\AiCad.exe -Algorithm SHA256
 维护者确认代码已审查并提交、GitHub CLI 已登录后，可运行：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.2
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.3
 ```
 
 脚本构建 EXE、生成校验码并上传附件。每次发布使用新版本号。校验码可检测损坏，但不代替代码签名或 GitHub 账号的可信度。

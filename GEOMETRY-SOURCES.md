@@ -1,4 +1,4 @@
-# Geometry library source and replacement — AiCAD 0.4.2
+# Geometry library source and replacement — AiCAD 0.4.3
 
 AiCAD uses `replicad-opencascadejs` 1.2.1, a single-threaded WebAssembly build of Open CASCADE Technology (OCCT), under GNU LGPL 2.1 with the OCCT exception where applicable. AiCAD's own source remains MIT. See `THIRD-PARTY-NOTICES.txt` for the complete licenses and copyrights, including OCCT, FreeType, RapidJSON, runtime code and the bundled font.
 
@@ -6,17 +6,17 @@ The library is distributed without changes by AiCAD. It is not represented as a 
 
 ## Obtain and verify the sources
 
-At <https://github.com/2mf-hermes/AiCAD/releases/tag/v0.4.2>, download:
+At <https://github.com/2mf-hermes/AiCAD/releases/tag/v0.4.3>, download:
 
-- The AiCAD source archive for tag `v0.4.2` (or clone that tag). This is the application source required to rebuild the combined executable.
-- `AiCAD-Geometry-Sources-0.4.2.zip`: full upstream source archives for replicad, opencascade.js, OCCT, RapidJSON and FreeType, plus the build and license documents. Their upstream build files and wrappers are preserved.
+- The AiCAD source archive for tag `v0.4.3` (or clone that tag). This is the application source required to rebuild the combined executable.
+- `AiCAD-Geometry-Sources-0.4.3.zip`: full upstream source archives for replicad, opencascade.js, OCCT, RapidJSON and FreeType, plus the build and license documents. Their upstream build files and wrappers are preserved.
 - `SHA256SUMS.txt` and `THIRD-PARTY-NOTICES.txt`.
 
 Compare SHA-256 values with `SHA256SUMS.txt`. The source kit's `CONTENTS.json` lists hashes for every included file. `geometry-sources.json` records all source commits, archive checksums, the original WASM checksum, and the upstream single-threaded build image digest. Source archives preserve upstream tests and documentation when part of the corresponding source; they contain no AiCAD internal acceptance records.
 
 ```powershell
-Get-FileHash .\AiCAD-Geometry-Sources-0.4.2.zip -Algorithm SHA256
-Expand-Archive .\AiCAD-Geometry-Sources-0.4.2.zip .\geometry-sources
+Get-FileHash .\AiCAD-Geometry-Sources-0.4.3.zip -Algorithm SHA256
+Expand-Archive .\AiCAD-Geometry-Sources-0.4.3.zip .\geometry-sources
 ```
 
 ## Rebuild or modify the library
@@ -50,7 +50,7 @@ The Dockerfile pins Emscripten 6.0.5 and its base image digest. It downloads ope
 
 ## Replace the library in AiCAD
 
-On Windows, use Node.js 22 or later, Go 1.23.5 or later, and PowerShell. Extract or check out AiCAD `v0.4.2` into a separate build directory. Run `npm ci` first, then copy your compatible rebuilt library into its installed package:
+On Windows, use Node.js 22 or later, Go 1.23.5 or later, and PowerShell. Extract or check out AiCAD `v0.4.3` into a separate build directory. Run `npm ci` first, then copy your compatible rebuilt library into its installed package:
 
 ```powershell
 npm ci
@@ -58,7 +58,7 @@ Copy-Item .\modified\replicad_single.js node_modules\replicad-opencascadejs\dist
 Copy-Item .\modified\replicad_single.wasm node_modules\replicad-opencascadejs\dist\replicad_single.wasm
 Copy-Item .\modified\replicad_single.d.ts node_modules\replicad-opencascadejs\dist\replicad_single.d.ts
 npm run typecheck
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 0.4.2
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 0.4.3
 ```
 
 Do not run `npm ci` again after replacement: it restores the locked package. `build.ps1` rebuilds the web bundle and embeds the replacement WASM into `dist-exe/AiCad.exe`, preserving the manifest and icon. Vite resolves the new WASM asset name; there is no runtime signature or fixed asset-hash restriction. Changes to the binding API may require matching changes to the TypeScript client. Keep a backup of the original executable and test the replacement on copies of projects with an isolated profile. Replacing the WASM does not require modifying user settings or stored project files.

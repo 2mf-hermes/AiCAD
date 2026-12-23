@@ -1,10 +1,10 @@
-AiCAD 0.4.2 — Third-party notices and source access
+AiCAD 0.4.3 — Third-party notices and source access
 
 AiCAD includes replicad-opencascadejs 1.2.1 and Open CASCADE Technology under GNU LGPL 2.1, with the OCCT exception where applicable. Their licenses, copyright notices and exception are reproduced below.
 
 Corresponding library sources, build inputs and replacement instructions accompany this release at:
-https://github.com/2mf-hermes/AiCAD/releases/tag/v0.4.2
-Download AiCAD-Geometry-Sources-0.4.2.zip, GEOMETRY-SOURCES.md and the AiCAD source at the same release tag.
+https://github.com/2mf-hermes/AiCAD/releases/tag/v0.4.3
+Download AiCAD-Geometry-Sources-0.4.3.zip, GEOMETRY-SOURCES.md and the AiCAD source at the same release tag.
 
 You may modify the LGPL library for your own use and reverse engineer this application to debug such modifications. There is no signature restriction on replacement libraries. Rebuild the application with your replacement using the instructions in GEOMETRY-SOURCES.md. These permissions do not limit rights granted by the applicable licenses.
 

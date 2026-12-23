@@ -53,6 +53,7 @@ import { importMeshGltf, meshGltfLimit } from '../core/geometry/meshGltf';
 import { preparedSubdivision, subdivideMeshInWorker, type MeshSubdivisionMethod } from '../core/geometry/meshSubdivision';
 import { VectorViewport } from './VectorViewport';
 import { LayerPanel } from './LayerPanel';
+import { EngineeringToolbar, EngineeringToolButton as ToolButton } from './EngineeringToolbar';
 import './engineering.css';
 
 interface FailedFeatureState {
@@ -797,6 +798,39 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
     ? result.boundingBox.max.map((v, i) => v - result.boundingBox!.min[i]) as [number, number, number]
     : null;
 
+  function solidOperationButton(type: 'union' | 'cut' | 'intersect' | 'translate' | 'transform' | 'fillet' | 'chamfer' | 'shell' | 'draft' | 'hole' | 'rib' | 'mirror' | 'linearArray' | 'circularArray') {
+    const isEdgeOp = type === 'fillet' || type === 'chamfer';
+    const isFaceOp = type === 'shell' || type === 'draft';
+    const isBinary = type === 'union' || type === 'cut' || type === 'intersect';
+    const canRun = isEdgeOp
+      ? (selectedEdges.length > 0 || selected.length === 1)
+      : isFaceOp
+      ? (selectedFaces.length > 0 || selected.length === 1)
+      : selected.length === (isBinary ? 2 : 1);
+    const defaultLabels: Record<string, string> = {
+      union: '聯集',
+      cut: '差集（依樹順序）',
+      intersect: '交集',
+      translate: '平移',
+      transform: '變換 (移/轉/縮)',
+      fillet: '全邊圓角',
+      chamfer: '全邊倒角',
+      shell: '抽殼 (Shell)',
+      draft: '拔模 (Draft)',
+      hole: '異型孔 (Hole)',
+      rib: '加強肋 (Rib)',
+      mirror: '鏡像 (Mirror)',
+      linearArray: '線性陣列',
+      circularArray: '環形陣列',
+    };
+    const label = isEdgeOp && selectedEdges.length > 0
+      ? `${type === 'fillet' ? '指定邊圓角' : '指定邊倒角'} (${selectedEdges.length})`
+      : isFaceOp && selectedFaces.length > 0
+      ? `${type === 'shell' ? '指定面抽殼' : '指定面拔模'} (${selectedFaces.length})`
+      : defaultLabels[type];
+    return <ToolButton icon={type === 'translate' ? 'move' : type === 'linearArray' ? 'array' : type === 'circularArray' ? 'circular' : type} key={type} disabled={busy || !!alternate3D || !canRun} onClick={() => operation(type)}>{label}</ToolButton>;
+  }
+
   return <div className="engineering-shell">
     <header className="engineering-header"><strong>AiCAD</strong><span className="engineering-divider"/><input aria-label="專案名稱" disabled={busy} value={doc.name} onChange={e => { setDoc({ ...doc, name: e.target.value }); setDirty(true); }} /><span>{dirty ? '未儲存' : '已就緒'}</span><div className="engineering-header__actions">
       <Button size="sm" disabled={busy} onClick={async () => { if (await confirmDiscard()) { setDoc(emptyEngineeringDocument(doc.mode)); setRollbackFeatureId(null); setStepReport(null); setResult(null); setFailedFeature(null); setUndo([]); setRedo([]); setSavedProject(null); setDirty(false); setSelected([]); setSelectedTopology([]); } }}>新建</Button>
@@ -808,96 +842,65 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
       <details className="engineering-section" open><summary>{doc.mode === '3d' ? '建模設定' : '製圖設定'}</summary><EngineeringSettings value={doc.settings} mode={doc.mode} onChange={value => void commit({ ...doc, settings: value })} /></details>
       <details className="engineering-section"><summary>AI 模型分工</summary><GeometryModels settings={settings} onChange={onSettings} /></details>
     </fieldset></aside>
-    <main className="engineering-main"><nav className="engineering-tools" aria-label="幾何工具">
-      <Button size="sm" disabled={!undo.length || busy} onClick={() => restoreHistory('undo')}>復原</Button><Button size="sm" disabled={!redo.length || busy} onClick={() => restoreHistory('redo')}>重做</Button>
-      {doc.mode === '3d' && [
-        { type: 'sketch-extrude', label: '草圖拉伸' },
-        { type: 'box', label: '方體' },
-        { type: 'cylinder', label: '圓柱' },
-        { type: 'sphere', label: '球體' },
-        { type: 'loft', label: '放樣' },
-        { type: 'sweep', label: '掃掠' },
-        { type: 'demo-housing', label: '代表零件' },
-      ].map(tool => <Button key={tool.type} size="sm" disabled={busy} onClick={() => add(tool.type)}>{tool.label}</Button>)}
-      {doc.mode === '2d' && (
-        <>
-          {([
-            ['select', '選取'],
-            ['line', '直線'],
-            ['rect', '矩形'],
-            ['circle', '圓'],
-            ['arc', '圓弧'],
-            ['spline', '樣條'],
-            ['text', '文字'],
-          ] as Array<[Cad2DToolId, string]>).map(([id, label]) => (
-            <Button
-              key={id}
-              size="sm"
-              variant={activeTool === id ? 'primary' : undefined}
-              disabled={busy}
-              onClick={async () => { setActiveTool(id); setStatus(`目前工具：${label}`); }}
-            >
-              {label}
-            </Button>
-          ))}
-          <details className="engineering-operations">
-            <summary>修改工具</summary>
-            <div>
-              {([
-                ['trim', '修剪 (TR)'],
-                ['extend', '延伸 (EX)'],
-                ['move', '移動 (M)'],
-                ['copy', '複製 (CO)'],
-                ['mirror', '鏡像 (MI)'],
-                ['align', '對齊 (AL)'],
-                ['matchprop', '性質複製 (MA)'],
-              ] as Array<[Cad2DToolId, string]>).map(([id, label]) => (
-                <Button
-                  key={id}
-                  size="sm"
-                  variant={activeTool === id ? 'primary' : undefined}
-                  disabled={busy}
-                  onClick={async () => { setActiveTool(id); setStatus(`互動工具：${label}`); }}
-                >
-                  {label}
-                </Button>
-              ))}
-              <Button
-                size="sm"
-                disabled={busy || !selected.length}
-                onClick={async () => {
-                  try {
-                    runCad2DCommit(eraseEntities(doc, selected), `已刪除 ${selected.length} 個實體`, []);
-                  } catch (e) { setError(e instanceof Error ? e.message : '刪除失敗'); }
-                }}
-              >
-                刪除 (E)
-              </Button>
-            </div>
-          </details>
-          <details className="engineering-operations">
-            <summary>標註與圖塊</summary>
-            <div>
-              {([
-                ['dim-linear', '線性尺寸'],
-                ['dim-aligned', '對齊尺寸'],
-                ['dim-radius', '半徑尺寸'],
-                ['dim-diameter', '直徑尺寸'],
-                ['dim-angular', '角度尺寸'],
-                ['dim-ordinate', '座標尺寸'],
-              ] as Array<[Cad2DToolId, string]>).map(([id, label]) => (
-                <Button
-                  key={id}
-                  size="sm"
-                  variant={activeTool === id ? 'primary' : undefined}
-                  disabled={busy}
-                  onClick={async () => { setActiveTool(id); setStatus(`標註工具：${label}（點擊幾何鎖點）`); }}
-                >
-                  {label}
-                </Button>
-              ))}
-              <Button
-                size="sm"
+    <main className="engineering-main"><EngineeringToolbar key={doc.mode} mode={doc.mode}
+      tabs={doc.mode === '3d' ? [
+        { id: 'common', label: '常用' }, { id: 'features', label: '特徵' },
+        { id: 'arrange', label: '排列與變換' }, { id: 'view', label: '檢視' }, { id: 'export', label: '匯出' },
+      ] : [
+        { id: 'common', label: '常用' }, { id: 'draw', label: '繪製' }, { id: 'modify', label: '修改' },
+        { id: 'annotate', label: '標註與圖塊' }, { id: 'view', label: '檢視' }, { id: 'export', label: '匯出' },
+      ]}
+      history={<>
+        <ToolButton icon="undo" disabled={!undo.length || busy} onClick={() => restoreHistory('undo')}>復原</ToolButton>
+        <ToolButton icon="redo" disabled={!redo.length || busy} onClick={() => restoreHistory('redo')}>重做</ToolButton>
+      </>}
+      groups={[
+        ...(doc.mode === '3d' ? [
+          { id: 'create', label: '建立形體', tabs: ['common', 'features'], content: <>
+            {([
+              ['sketch-extrude', '草圖拉伸', 'extrude'], ['box', '方體', 'box'],
+              ['cylinder', '圓柱', 'cylinder'], ['sphere', '球體', 'sphere'],
+              ['loft', '放樣', 'loft'], ['sweep', '掃掠', 'sweep'],
+            ] as const).map(([type, label, icon]) => <ToolButton key={type} icon={icon} disabled={busy || !!alternate3D} onClick={() => add(type)}>{label}</ToolButton>)}
+          </> },
+          { id: 'detail', label: '修飾特徵', tabs: ['common', 'features'], content: <>{(['fillet', 'chamfer', 'hole', 'shell', 'draft', 'rib'] as const).map(solidOperationButton)}</> },
+          { id: 'boolean', label: '組合實體', tabs: ['features'], content: <>{(['union', 'cut', 'intersect'] as const).map(solidOperationButton)}</> },
+          { id: 'arrange', label: '排列與變換', tabs: ['arrange'], content: <>{(['translate', 'transform', 'mirror', 'linearArray', 'circularArray'] as const).map(solidOperationButton)}</> },
+          { id: 'selection', label: '選取篩選', tabs: ['common', 'view'], content: <>
+            {(['body', 'face', 'edge'] as const).map((mode, i) => <ToolButton key={mode} icon={mode === 'body' ? 'select' : mode} active={selectionMode === mode} disabled={busy || !!alternate3D} onClick={() => setSelectionMode(mode)}>{['選實體', '選面', '選邊'][i]}</ToolButton>)}
+          </> },
+          { id: 'view', label: '標準視圖', tabs: ['view'], content: <>
+            {(['iso', 'front', 'top', 'right'] as const).map((direction, i) => <ToolButton key={direction} icon={direction === 'iso' ? 'box' : direction} disabled={busy} onClick={() => setView(direction)}>{['等角', '正視', '俯視', '右視'][i]}</ToolButton>)}
+          </> },
+          { id: 'validate', label: '檢查與範例', tabs: ['features', 'export'], content: <>
+            <ToolButton icon="check" disabled={busy || !!alternate3D || !result?.bodies.length} onClick={() => void runStepRoundtrip()}>STEP 驗證</ToolButton>
+            <ToolButton icon="box" disabled={busy || !!alternate3D} onClick={() => add('demo-housing')}>代表零件</ToolButton>
+          </> },
+        ] : [
+          { id: 'draw', label: '繪製', tabs: ['common', 'draw'], content: <>
+            {([
+              ['select', '選取', 'select'], ['line', '直線', 'line'], ['rect', '矩形', 'rect'],
+              ['circle', '圓', 'circle'], ['arc', '圓弧', 'arc'], ['spline', '樣條', 'spline'], ['text', '文字', 'text'],
+            ] as const).map(([tool, label, icon]) => <ToolButton key={tool} icon={icon} active={activeTool === tool} disabled={busy} onClick={() => { setActiveTool(tool); setStatus(`目前工具：${label}`); }}>{label}</ToolButton>)}
+          </> },
+          { id: 'modify', label: '修改', tabs: ['common', 'modify'], content: <>
+            {([
+              ['move', '移動', 'move'], ['copy', '複製', 'copy'], ['trim', '修剪', 'trim'], ['extend', '延伸', 'extend'],
+              ['mirror', '鏡像', 'mirror'], ['align', '對齊', 'align'], ['matchprop', '性質複製', 'match'],
+            ] as const).map(([tool, label, icon]) => <ToolButton key={tool} icon={icon} active={activeTool === tool} disabled={busy} onClick={() => { setActiveTool(tool); setStatus(`互動工具：${label}`); }}>{label}</ToolButton>)}
+            <ToolButton icon="erase" disabled={busy || !selected.length} onClick={() => {
+              try { runCad2DCommit(eraseEntities(doc, selected), `已刪除 ${selected.length} 個實體`, []); }
+              catch (e) { setError(e instanceof Error ? e.message : '刪除失敗'); }
+            }}>刪除</ToolButton>
+          </> },
+          { id: 'dimension', label: '尺寸標註', tabs: ['annotate'], content: <>
+            {([
+              ['dim-linear', '線性尺寸', 'dimension'], ['dim-aligned', '對齊尺寸', 'dimension'],
+              ['dim-radius', '半徑尺寸', 'radius'], ['dim-diameter', '直徑尺寸', 'circle'],
+              ['dim-angular', '角度尺寸', 'angle'], ['dim-ordinate', '座標尺寸', 'ortho'],
+            ] as const).map(([tool, label, icon]) => <ToolButton key={tool} icon={icon} active={activeTool === tool} disabled={busy} onClick={() => { setActiveTool(tool); setStatus(`標註工具：${label}（點擊幾何鎖點）`); }}>{label}</ToolButton>)}
+          </> },
+          { id: 'blocks', label: '填充與圖塊', tabs: ['annotate'], content: <>              <ToolButton icon="hatch"
                 disabled={busy || !selected.length}
                 onClick={async () => {
                   try {
@@ -908,9 +911,8 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
                 }}
               >
                 剖面線 (H)
-              </Button>
-              <Button
-                size="sm"
+              </ToolButton>
+              <ToolButton icon="block"
                 disabled={busy || !selected.length}
                 onClick={async () => {
                   try {
@@ -921,9 +923,8 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
                 }}
               >
                 建圖塊 (B)
-              </Button>
-              <Button
-                size="sm"
+              </ToolButton>
+              <ToolButton icon="explode"
                 disabled={busy || !selected.some(id => doc.entities.find(e => e.id === id)?.type === 'blockRef')}
                 onClick={async () => {
                   try {
@@ -932,73 +933,16 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
                 }}
               >
                 炸開 (X)
-              </Button>
-            </div>
-          </details>
-          <Button
-            size="sm"
-            variant={osnap.enabled ? 'primary' : undefined}
-            onClick={() => setOsnap(prev => ({ ...prev, enabled: !prev.enabled }))}
-            title="物件鎖點（端點／中點／圓心／象限／交點／垂點）"
-          >
-            OSNAP {osnap.enabled ? '開' : '關'}
-          </Button>
-          <Button
-            size="sm"
-            variant={ortho ? 'primary' : undefined}
-            onClick={() => setOrtho(v => !v)}
-            title="正交模式（限制水平／垂直）"
-          >
-            正交 {ortho ? '開' : '關'}
-          </Button>
-          <Button size="sm" onClick={() => setFitSignal(v => v + 1)}>全圖</Button>
-        </>
-      )}
-      {doc.mode === '3d' && (['body', 'face', 'edge'] as const).map((mode, i) => (
-        <Button key={mode} size="sm" variant={selectionMode === mode ? 'primary' : undefined} onClick={() => setSelectionMode(mode)}>
-          {['選實體', '選面', '選邊'][i]}
-        </Button>
-      ))}
-      {doc.mode === '3d' && ['iso', 'front', 'top', 'right'].map((direction, i) => <Button key={direction} size="sm" onClick={() => setView(direction)}>{['等角', '正視', '俯視', '右視'][i]}</Button>)}
-      {doc.mode === '3d' && <details className="engineering-operations"><summary>實體操作</summary><div>{([
-        'union', 'cut', 'intersect', 'translate', 'transform',
-        'fillet', 'chamfer', 'shell', 'draft', 'hole', 'rib',
-        'mirror', 'linearArray', 'circularArray',
-      ] as const).map(type => {
-        const isEdgeOp = type === 'fillet' || type === 'chamfer';
-        const isFaceOp = type === 'shell' || type === 'draft';
-        const isBinary = type === 'union' || type === 'cut' || type === 'intersect';
-        const canRun = isEdgeOp
-          ? (selectedEdges.length > 0 || selected.length === 1)
-          : isFaceOp
-          ? (selectedFaces.length > 0 || selected.length === 1)
-          : selected.length === (isBinary ? 2 : 1);
-        const defaultLabels: Record<string, string> = {
-          union: '聯集',
-          cut: '差集（依樹順序）',
-          intersect: '交集',
-          translate: '平移',
-          transform: '變換 (移/轉/縮)',
-          fillet: '全邊圓角',
-          chamfer: '全邊倒角',
-          shell: '抽殼 (Shell)',
-          draft: '拔模 (Draft)',
-          hole: '異型孔 (Hole)',
-          rib: '加強肋 (Rib)',
-          mirror: '鏡像 (Mirror)',
-          linearArray: '線性陣列',
-          circularArray: '環形陣列',
-        };
-        const label = isEdgeOp && selectedEdges.length > 0
-          ? `${type === 'fillet' ? '指定邊圓角' : '指定邊倒角'} (${selectedEdges.length})`
-          : isFaceOp && selectedFaces.length > 0
-          ? `${type === 'shell' ? '指定面抽殼' : '指定面拔模'} (${selectedFaces.length})`
-          : defaultLabels[type];
-        return <Button key={type} size="sm" disabled={busy || !canRun} onClick={() => operation(type)}>{label}</Button>;
-      })}</div></details>}
-      {doc.mode === '3d' && <Button size="sm" disabled={busy || !result?.bodies.length} onClick={() => void runStepRoundtrip()}>STEP 驗證</Button>}
-      {doc.mode === '3d' && <Button size="sm" disabled={busy || !result?.bodies.length} onClick={async () => { if (mutationLock.current || busy) return; mutationLock.current = true; setBusy(true); setError(''); void client.current.request(effectiveDoc, 'projection').then(next => { mutationLock.current = false; return commit({ ...next as EngineeringDocument, id: doc.id }, undefined, null); }).catch(e => { setError(e.message); }).finally(() => { mutationLock.current = false; setBusy(false); }); }}>投影 2D</Button>}
-      {doc.mode === '2d' && doc.drawingSource && <Button size="sm" disabled={busy} onClick={async () => {
+              </ToolButton>
+</> },
+          { id: 'precision', label: '精準輔助', tabs: ['common', 'draw', 'view'], content: <>
+            <ToolButton icon="snap" active={osnap.enabled} disabled={busy} onClick={() => setOsnap(prev => ({ ...prev, enabled: !prev.enabled }))} title="物件鎖點（端點／中點／圓心／象限／交點／垂點）">物件鎖點</ToolButton>
+            <ToolButton icon="ortho" active={ortho} disabled={busy} onClick={() => setOrtho(v => !v)} title="正交模式（限制水平／垂直）">正交</ToolButton>
+            <ToolButton icon="fit" disabled={busy} onClick={() => setFitSignal(v => v + 1)}>全圖</ToolButton>
+          </> },
+        ]),
+        { id: 'drawing', label: doc.mode === '3d' ? '工程圖' : '關聯圖紙', tabs: doc.mode === '3d' ? ['export'] : doc.drawingSource ? ['export'] : [], content: <>      {doc.mode === '3d' && <ToolButton icon="projection" disabled={busy || !result?.bodies.length} onClick={async () => { if (mutationLock.current || busy) return; mutationLock.current = true; setBusy(true); setError(''); void client.current.request(effectiveDoc, 'projection').then(next => { mutationLock.current = false; return commit({ ...next as EngineeringDocument, id: doc.id }, undefined, null); }).catch(e => { setError(e.message); }).finally(() => { mutationLock.current = false; setBusy(false); }); }}>投影 2D</ToolButton>}
+      {doc.mode === '2d' && doc.drawingSource && <ToolButton icon="refresh" disabled={busy} onClick={async () => {
         if (mutationLock.current || busy) return;
         mutationLock.current = true; setBusy(true); setError('');
         void Promise.resolve().then(() => client.current.request(drawingSourceForRefresh(doc), 'projection')).then(async projected => {
@@ -1007,9 +951,12 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
           await commit(refreshed.document);
           setStatus(refreshed.orphaned.length ? `已更新圖紙；${refreshed.orphaned.length} 個尺寸的來源已消失，請重新指定` : '已依來源模型更新圖紙與關聯尺寸');
         }).catch(e => setError(e.message)).finally(() => { mutationLock.current = false; setBusy(false); });
-      }}>更新關聯圖紙</Button>}
-      <span className="engineering-tools__spacer"/>{(doc.mode === '3d' ? ['step', 'stl', 'json'] : ['svg', 'sheet-svg', 'pdf', 'dxf', 'cut-dxf', 'json']).map(format => <Button key={format} size="sm" disabled={busy || (format === 'json' ? !items.length && !doc.assembly?.length && !doc.editableMesh : (format === 'step' || format === 'stl') ? !!alternate3D || !result?.bodies.length : !items.length)} onClick={() => void exportFile(format as Parameters<typeof exportFile>[0])}>{format === 'cut-dxf' ? '切割 DXF · 1:1' : format === 'sheet-svg' ? '圖紙 SVG' : format.toUpperCase()}</Button>)}
-    </nav>
+      }}>更新關聯圖紙</ToolButton>}
+</> },
+        { id: 'export', label: '檔案輸出', tabs: ['export'], content: <>{(doc.mode === '3d' ? ['step', 'stl', 'json'] : ['svg', 'sheet-svg', 'pdf', 'dxf', 'cut-dxf', 'json']).map(format => <ToolButton icon="export" key={format} disabled={busy || (format === 'json' ? !items.length && !doc.assembly?.length && !doc.editableMesh : (format === 'step' || format === 'stl') ? !!alternate3D || !result?.bodies.length : !items.length)} onClick={() => void exportFile(format as Parameters<typeof exportFile>[0])}>{format === 'cut-dxf' ? '切割 DXF · 1:1' : format === 'sheet-svg' ? '圖紙 SVG' : format.toUpperCase()}</ToolButton>)}
+</> },
+      ]}
+    />
     {doc.mode === '2d' && <div className="engineering-tools" aria-label="圖紙管理">
       <Select ariaLabel="目前圖紙" disabled={busy} value={doc.drawingSheets?.activeId ?? doc.id} options={drawingSheetList(doc).map(sheet => ({ value: sheet.id, label: sheet.name }))} onChange={id => { setSelected([]); void commit(switchDrawingSheet(doc, id)); }} />
       <Button size="sm" disabled={busy || drawingSheetList(doc).length >= 10} onClick={async () => { const name = await promptValue('新圖紙名稱（複製目前圖紙）', `Sheet ${drawingSheetList(doc).length + 1}`); if (name !== null) { try { void commit(addDrawingSheet(doc, name)); } catch (e) { setError((e as Error).message); } } }}>新增圖紙</Button>
