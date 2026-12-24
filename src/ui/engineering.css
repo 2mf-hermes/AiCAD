@@ -32,6 +32,14 @@
 .engineering-main { display:flex; flex-direction:column; min-width:0; min-height:0; }
 .engineering-tools { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; padding:10px 12px; border-bottom:1px solid var(--line-hairline); }
 .engineering-tools>* { flex-shrink:0; }
+.engineering-tools[aria-label="圖紙管理"] > .xselect { width:180px; flex:0 1 180px; min-width:80px; }
+.engineering-execution { position:absolute; z-index:10; right:12px; bottom:12px; width:min(360px, calc(100% - 24px)); max-height:55%; overflow:auto; box-sizing:border-box; padding:12px; border:1px solid var(--line-strong); border-radius:var(--r-sm); background:var(--bg-panel); color:var(--fg-primary); box-shadow:0 8px 24px #0003; }
+.engineering-execution header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.engineering-execution p { color:var(--fg-secondary); }
+.engineering-execution ol { padding-left:22px; margin-bottom:0; font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
+.engineering-tools select { max-width:min(260px, 42vw); text-overflow:ellipsis; overflow:hidden; }
+.engineering-tools > .xselect { max-width:min(260px, 42vw); }
+.engineering-tools > .xselect .xselect__value { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .engineering-tools__spacer { flex:1; }
 .engineering-stage { position:relative; min-height:200px; flex:1; background:var(--bg-canvas); overflow:hidden; }
 .geometry-viewport,.geometry-vector { width:100%; height:100%; display:block; }

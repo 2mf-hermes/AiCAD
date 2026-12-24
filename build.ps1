@@ -10,7 +10,7 @@
 
 param(
     [switch]$SkipWeb,
-    [string]$Version = "0.4.3"
+    [string]$Version = "0.4.4"
 )
 
 $ErrorActionPreference = "Stop"

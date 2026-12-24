@@ -81,7 +81,7 @@ Use Settings → Update to check for a new version. Source precedence is: explic
 Maintainers with an authenticated GitHub CLI can publish from a reviewed, committed checkout:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.3
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 0.4.4
 ```
 
 This builds the EXE, writes its checksum and uploads both as release assets. Use a new version number for each release. Checksums detect corruption; they are not a substitute for code signing or a trusted GitHub account.

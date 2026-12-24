@@ -171,6 +171,7 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
   const [failedFeature, setFailedFeature] = useState<FailedFeatureState | null>(null);
   const [result, setResult] = useState<GeometryResult | null>(null); const [status, setStatus] = useState('輸入需求，或先新增幾何特徵');
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [settingsOpen, setSettingsOpen] = useState(false);
+  const [execution, setExecution] = useState<{ title: string; entries: string[]; active: boolean } | null>(null);
   useEffect(() => { if (settingsCategory) setSettingsOpen(true); }, [settingsCategory]);
   const [projects, setProjects] = useState<ProjectMeta[] | null>(null); const [view, setView] = useState('iso');
   const [dirty, setDirty] = useState(false); const [savedProject, setSavedProject] = useState<ProjectDocument | null>(null);
@@ -408,13 +409,18 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
     const request = refine ? prompt : command || prompt;
     if (!request.trim()) return;
     const abort = new AbortController(); controller.current = abort; setBusy(true); setError('');
+    setExecution({ title: `${doc.mode.toUpperCase()} ${refine ? '提示詞精煉' : local ? '局部修改' : '生成'}`, entries: ['正在準備需求與參考資料'], active: true });
+    const report = (message: string) => {
+      setStatus(message);
+      setExecution(previous => previous ? { ...previous, entries: [...previous.entries, message].slice(-30) } : previous);
+    };
     try {
       if (refine) {
-        setStatus('正在精煉提示詞');
+        report('正在精煉提示詞');
         const refined = await refineEngineeringPrompt(settings, request, doc, refs, abort.signal);
         abort.signal.throwIfAborted();
         setPrompt(refined);
-        setStatus('提示詞已精煉');
+        report('提示詞已精煉');
       } else {
         const localTargets = local ? [...new Set([...selected, ...selectedTopology])] : undefined;
         const next = await generateEngineeringDocument({
@@ -426,10 +432,12 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
           selectionContext: local && selectedTopologyDescriptors.length ? selectedTopologyDescriptors : undefined,
           client: client.current,
           signal: abort.signal,
-          onStatus: setStatus,
+          onStatus: report,
         });
         abort.signal.throwIfAborted();
+        report('正在更新工作區');
         const ok = await commit(next, abort.signal);
+        report(ok ? '生成完成，已更新工作區' : '更新失敗，保留原有文件');
         if (ok) setCommand('');
       }
     } catch (e) {
@@ -438,10 +446,12 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
           setFailedFeature({ featureId: e.featureId, featureName: e.featureName, message: e.message, diagnostics: e.diagnostics });
         }
         setError(e instanceof Error ? e.message : '生成失敗');
+        report('生成未完成，原有文件未變更');
       } else {
-        setStatus('已取消');
+        report('已取消');
       }
     } finally {
+      setExecution(previous => previous ? { ...previous, active: false } : previous);
       setBusy(false); controller.current = null;
     }
   }
@@ -964,6 +974,11 @@ export function EngineeringWorkspace({ settings, onSettings, onLegacy, settingsC
     </div>}
     {doc.mode === '3d' && <div className="engineering-tools"><Segmented ariaLabel="3D 編輯模式" value={mode3D} options={[{ value: 'solid', label: '實體' }, { value: 'assembly', label: '裝配' }, { value: 'mesh', label: '網格' }]} onChange={setMode3D} /></div>}
     <div className="engineering-stage">
+      {execution && <section className="engineering-execution" aria-label="執行進度">
+        <header><strong>{execution.title}</strong>{execution.active ? <Button size="sm" onClick={() => controller.current?.abort()}>取消</Button> : <Button size="sm" onClick={() => setExecution(null)}>關閉</Button>}</header>
+        {execution.active && <p role="status">處理中，等待目前階段完成…</p>}
+        <ol role="log" aria-live="polite">{execution.entries.map((entry, index) => <li key={index}>{entry}</li>)}</ol>
+      </section>}
       {doc.mode === '3d' ? (
         alternate3D ? <Engineering3DPreview mode={alternate3D} assembly={assemblyEditor} mesh={meshEditor} doc={doc} view={view} /> : <GeometryViewport result={result} selected={selected} selectedTopology={selectedTopology} selectionMode={selectionMode} onSelect={select} onSelectTopology={selectTopo} upAxis={doc.settings.upAxis} appearance={doc.settings.appearance} showCenterOfMass={showCenterOfMass} view={view} />
       ) : (
